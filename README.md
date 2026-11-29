@@ -32,6 +32,8 @@ En cada pull request hacia `main` y en cada merge:
 | Rendimiento | k6 |
 | Protección de `main` | Rulesets de GitHub (merge bloqueado si un check falla) |
 
+> La imagen se valida en el CI; su publicación en Artifact Registry es el primer paso del CD (pendiente). Ver [alcance](docs/02-pipeline-ci.md#alcance-y-límite-con-el-cd).
+
 ## Ejecución local
 
 Requisitos: Java 25 y Maven (ver [entorno local](docs/01-entorno-local.md)).
