@@ -10,6 +10,12 @@ con un pipeline de Integración Continua (CI) en GitHub Actions.
 
 Taller CI/CD – Maestría en Arquitectura de Software, Universidad de La Sabana.
 
+## Arquitectura
+
+![Arquitectura CI/CD](docs/arquitectura/arquitectura-bloques.png)
+
+Más vistas: [flujo (actividad UML)](docs/arquitectura/flujo-actividad.png) · [pipelines](docs/arquitectura/pipelines.png) · [fuente draw.io](docs/arquitectura/arquitectura-cicd-gcp.drawio)
+
 ## Pipeline de CI
 
 En cada pull request hacia `main` y en cada merge:

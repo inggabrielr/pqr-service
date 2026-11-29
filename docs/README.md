@@ -14,14 +14,14 @@ Taller CI/CD – Maestría en Arquitectura de Software, Universidad de La Sabana
 
 ## Otros recursos
 
-| Recurso | Ubicación |
-|---|---|
-| Diagrama de arquitectura (draw.io) | [arquitectura/arquitectura-cicd-gcp.drawio](arquitectura/arquitectura-cicd-gcp.drawio) |
-| Evidencias (capturas) | [evidencias/](evidencias/) |
-| Pipeline de CI | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) |
-| Análisis de seguridad (CodeQL) | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml) |
-| Actualizaciones automáticas | [`.github/dependabot.yml`](../.github/dependabot.yml) |
-| Excepciones de vulnerabilidades | [`.trivyignore`](../.trivyignore) |
+| Recurso | Ubicación                                                                                                                     |
+|---|-------------------------------------------------------------------------------------------------------------------------------|
+| Diagrama de arquitectura | [Imagen](../docs/arquitectura/arquitectura-bloques.png) · [fuente draw.io](../docs/arquitectura/arquitectura-cicd-gcp.drawio) |
+| Evidencias (capturas) | [evidencias/](evidencias/)                                                                                                    |
+| Pipeline de CI | [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)                                                                     |
+| Análisis de seguridad (CodeQL) | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml)                                                             |
+| Actualizaciones automáticas | [`.github/dependabot.yml`](../.github/dependabot.yml)                                                                         |
+| Excepciones de vulnerabilidades | [`.trivyignore`](../.trivyignore)                                                                                             |
 
 ## Convención
 
