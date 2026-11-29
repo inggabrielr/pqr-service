@@ -558,6 +558,23 @@ git reset --hard origin/main      # descartar el commit local de prueba
 Las capturas están en [`docs/evidencias/`](evidencias/) y se muestran en el paso correspondiente.
 Nombre: `paso-<número>-<tema>.png`.
 
+## Alcance y límite con el CD
+
+El CI termina con una **imagen validada pero no publicada**: se construye con Jib, se escanea con Trivy,
+se prueba con k6 y se descarta al finalizar el job. La etiqueta es el SHA del commit (`taller/pqr-service:<sha>`),
+visible en el log del paso `docker images`.
+
+La publicación es el **primer paso del CD** y queda pendiente para esa fase:
+
+| Pendiente | Diseño previsto |
+|---|---|
+| Publicar la imagen | Solo en push a `main`, la misma imagen validada (sin reconstruir), etiquetada con el SHA |
+| Registro | Artifact Registry (GCP), autenticación con Workload Identity Federation, sin llaves |
+| Escaneo continuo | Artifact Analysis sobre la imagen publicada |
+| Despliegue | Cloud Deploy toma la imagen por su SHA y la promueve dev → qa → prod |
+
+Ver [diagrama de arquitectura](arquitectura/arquitectura-bloques.png).
+
 ## Versiones de referencia (noviembre de 2026)
 
 | Componente | Versión |
