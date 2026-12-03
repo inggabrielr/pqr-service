@@ -28,6 +28,8 @@ permissions:
   # Permite pedir a GitHub un token de identidad OIDC,
   # usado para autenticarse en SonarQube Cloud sin secretos guardados.
   id-token: write
+  # Permiso para publicar la imagen en GitHub Container Registry
+  packages: write
 
 jobs:
   build:
@@ -223,6 +225,27 @@ jobs:
         with:
           name: resultados-rendimiento
           path: k6-resumen.json
+
+      # Publicar la imagen ya validada (Trivy + k6) en GitHub Container Registry.
+      # Solo en push a main: los PR validan, main publica. Si un paso anterior falló, no se llega aquí.
+      # Se publica la misma imagen probada (sin reconstruir), etiquetada con el SHA del commit,
+      # para que el CD despliegue exactamente lo que se validó y cada versión sea trazable a su commit.
+      - name: Iniciar sesión en GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}   # token temporal creado en cada ejecución, sin secretos guardados
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Publicar la imagen en GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          ORIGEN: taller/pqr-service:${{ github.sha }}
+          DESTINO: ghcr.io/${{ github.repository_owner }}/pqr-service:${{ github.sha }}
+        run: |
+          docker tag "$ORIGEN" "$DESTINO"
+          docker push "$DESTINO"
+          echo "### Imagen publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`$DESTINO\`" >> "$GITHUB_STEP_SUMMARY"
 
       # Detiene y elimina el contenedor de prueba, pase lo que pase.
       - name: Detener el contenedor de prueba
