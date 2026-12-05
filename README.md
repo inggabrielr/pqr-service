@@ -31,8 +31,10 @@ En cada pull request hacia `main` y en cada merge:
 | Escaneo de la imagen | Trivy |
 | Rendimiento | k6 |
 | Protección de `main` | Rulesets de GitHub (merge bloqueado si un check falla) |
+| Publicación de la imagen (solo `main`) | GitHub Container Registry |
 
-> La imagen se valida en el CI; su publicación en Artifact Registry es el primer paso del CD (pendiente). Ver [alcance](docs/02-pipeline-ci.md#alcance-y-límite-con-el-cd).
+> Imagen publicada: `ghcr.io/inggabrielr/pqr-service:<sha>`. El despliegue (CD) está en
+> [pqr-service-gitops](https://github.com/inggabrielr/pqr-service-gitops).
 
 ## Ejecución local
 
@@ -53,6 +55,8 @@ curl http://localhost:9090/pqr/PQR-2026
 | Calidad y cobertura | [SonarQube Cloud](https://sonarcloud.io/project/overview?id=inggabrielr_pqr-service) |
 | Alertas de seguridad | [Security](https://github.com/inggabrielr/pqr-service/security) |
 | Diagrama de arquitectura | [docs/arquitectura/](docs/arquitectura/arquitectura-cicd-gcp.drawio) |
+| Imagen publicada | [Packages](https://github.com/inggabrielr/pqr-service/pkgs/container/pqr-service) |
+| Despliegue (CD, GitOps) | [pqr-service-gitops](https://github.com/inggabrielr/pqr-service-gitops) |
 
 ## Estructura
 
