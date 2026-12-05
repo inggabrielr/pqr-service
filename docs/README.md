@@ -22,6 +22,8 @@ Taller CI/CD – Maestría en Arquitectura de Software, Universidad de La Sabana
 | Análisis de seguridad (CodeQL) | [`.github/workflows/codeql.yml`](../.github/workflows/codeql.yml)                                                             |
 | Actualizaciones automáticas | [`.github/dependabot.yml`](../.github/dependabot.yml)                                                                         |
 | Excepciones de vulnerabilidades | [`.trivyignore`](../.trivyignore)                                                                                             |
+| Publicación de la imagen (solo `main`) | GitHub Container Registry |
+| Despliegue en dev (solo `main`) | Commit en `pqr-service-gitops` → Argo CD |
 
 ## Convención
 

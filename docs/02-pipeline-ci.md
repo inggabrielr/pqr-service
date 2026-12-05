@@ -48,6 +48,7 @@ Sus steps se agrupan en estas etapas lógicas:
 | 7 | Escaneo de la imagen | Trivy (`image`) | Revisa sistema base y Java antes de cualquier publicación |
 | 8 | Prueba de rendimiento | Levantar contenedor · k6 · resultados · detener contenedor | Se prueba el artefacto real que se desplegaría |
 | 9 | Publicación de la imagen (solo `main`) | Login en GHCR · `docker tag` + `docker push` (etiqueta = SHA) | Solo se publica la imagen que pasó escaneo y rendimiento; los PR validan, `main` publica |
+| 10 | Actualización del tag de dev (solo `main`) | Commit de `image.tag` en `pqr-service-gitops` con deploy key | Argo CD vigila Git: el commit es el aviso de la versión nueva; se hace después de publicar |
 | — | SAST (workflow paralelo) | CodeQL en `codeql.yml` | Requiere `security-events: write`; separado para no ampliar permisos del CI |
 
 Criterio general: primero los controles rápidos que pueden detener el pipeline; después, los que dependen de
@@ -63,6 +64,7 @@ resultados anteriores. Cualquier stage en rojo bloquea el merge a `main` (Paso 1
 | `.trivyignore` | Excepciones de vulnerabilidades, justificadas y con vencimiento |
 | `.sdkmanrc` | Versiones de Java/Maven del proyecto |
 | `k6/smoke.js` | Prueba de rendimiento |
+| Secreto `GITOPS_DEPLOY_KEY` | Llave privada de la deploy key para escribir en `pqr-service-gitops` |
 
 ## Flujo de trabajo (se repite en cada paso)
 
@@ -616,6 +618,106 @@ Ubicación en GitHub: repositorio → columna derecha → **Packages → pqr-ser
 ![Imagen publicada en GHCR](evidencias/paso-11-imagen-publicada.png)
 
 ---
+## Paso 12. Actualización del tag en el repositorio GitOps
+
+**Objetivo:** que cada imagen publicada desde `main` llegue a dev sin intervención manual.
+**Por qué:** Argo CD vigila Git, no el registro de imágenes; el aviso de una versión nueva es un commit
+en `environments/dev/values.yaml` de [pqr-service-gitops](https://github.com/inggabrielr/pqr-service-gitops).
+
+```
+merge a main → CI valida y publica :<sha> → commit del bot en pqr-service-gitops (image.tag de dev)
+             → Argo CD detecta el commit → despliega <sha> en dev (en todos los clústeres que vigilan el repo)
+```
+
+### Credencial: deploy key
+
+El `GITHUB_TOKEN` solo puede escribir en su propio repositorio. Para escribir en `pqr-service-gitops` se usa
+una **deploy key**: llave SSH limitada a un único repositorio.
+
+| Parte | Dónde | Permiso |
+|---|---|---|
+| Llave pública | `pqr-service-gitops` → Settings → Deploy keys | Lectura y escritura, solo ese repositorio |
+| Llave privada | `pqr-service` → Settings → Secrets → `GITOPS_DEPLOY_KEY` | Solo la usa el CI; cifrada |
+
+Autenticación por firma: la llave privada firma un reto y GitHub lo verifica con la pública; la llave privada nunca viaja.
+
+Generar el par (fuera de cualquier repositorio; sin contraseña porque la usa el CI):
+
+```bash
+ssh-keygen -t ed25519 -C "ci-pqr-service-a-gitops" -f gitops-deploy-key -N ""
+```
+
+Registrar la llave pública con permiso de escritura:
+
+```bash
+gh repo deploy-key add gitops-deploy-key.pub -R inggabrielr/pqr-service-gitops --allow-write --title "CI de pqr-service (actualiza image.tag de dev)"
+```
+
+Guardar la llave privada como secreto del repositorio del CI:
+
+```bash
+gh secret set GITOPS_DEPLOY_KEY -R inggabrielr/pqr-service < gitops-deploy-key
+```
+
+Borrar las llaves locales (la pública queda en GitHub y la privada en el secreto):
+
+```bash
+rm gitops-deploy-key gitops-deploy-key.pub
+```
+
+**Rotación:** generar un par nuevo, repetir el registro (el secreto se sobrescribe) y borrar la deploy key anterior.
+
+### Paso del CI
+
+| Parte | Decisión |
+|---|---|
+| Condición | Solo en push a `main`, después de publicar la imagen |
+| Llave | Archivo temporal con permisos `600`, borrado al terminar (`trap`) |
+| Verificación del servidor | `known_hosts` con las llaves oficiales de GitHub obtenidas por HTTPS (`api.github.com/meta`) |
+| Edición | `yq` cambia solo `.image.tag` de `environments/dev/values.yaml` |
+| Sin cambios | Si el tag ya era ese, no hay commit (reejecuciones seguras) |
+| Autor | `github-actions[bot]`: se distingue lo que hace el CI de lo que hace una persona |
+| Trazabilidad | El mensaje incluye el enlace al commit de código de origen |
+| Concurrencia | Si el push es rechazado por otro merge, `pull --rebase` y reintento (máx. 3) |
+
+```yaml
+- name: Actualizar image.tag de dev en pqr-service-gitops
+  if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+  env:
+    GITOPS_DEPLOY_KEY: ${{ secrets.GITOPS_DEPLOY_KEY }}
+    NUEVO_TAG: ${{ github.sha }}
+  run: |
+    # llave temporal + known_hosts oficiales de GitHub
+    git clone --depth 1 git@github.com:inggabrielr/pqr-service-gitops.git "$RUNNER_TEMP/gitops"
+    yq -i '.image.tag = strenv(NUEVO_TAG)' environments/dev/values.yaml
+    git commit -am "Desplegar pqr-service ${NUEVO_TAG:0:12} en dev" -m "Origen: <commit de código>"
+    git push origin HEAD:main
+```
+
+Versión completa en [`.github/workflows/ci.yml`](../.github/workflows/ci.yml).
+
+### Verificación del flujo completo
+
+Prueba: se agregó `DATO_DE_PRUEBA` (`" | DATO-PRUEBA-1"`) al final de cada mensaje de `PqrService`
+y se integró a `main`. Resultado:
+
+| Eslabón | Evidencia |
+|---|---|
+| CI en `main` | Todos los pasos en verde, incluida la actualización de GitOps |
+| Repositorio GitOps | Commit de `github-actions[bot]`: "Desplegar pqr-service … en dev" |
+| Argo CD | `pqr-service-dev` pasa a `OutOfSync` y luego a `Synced`/`Healthy`; nueva entrada en *History* |
+| Kubernetes | El Deployment de `pqr-dev` usa `ghcr.io/inggabrielr/pqr-service:<sha del merge>` |
+| Servicio | `curl /pqr/PQR-1` responde con el sufijo `| DATO-PRUEBA-1` |
+
+**Evidencia:**
+
+![Commit del bot en el repositorio GitOps](evidencias/paso-12-commit-gitops.png)
+
+![Argo CD sincronizando la nueva versión en dev](evidencias/paso-12-argocd-sync.png)
+
+![Respuesta del servicio con el cambio](evidencias/paso-12-respuesta-servicio.png)
+
+---
 
 ## Evidencias
 
@@ -628,11 +730,12 @@ El CI termina con la **imagen validada y publicada** en GHCR (`ghcr.io/inggabrie
 Desde ahí continúa el CD, en un repositorio separado:
 [pqr-service-gitops](https://github.com/inggabrielr/pqr-service-gitops).
 
-| Fase | Repositorio | Responsable |
-|---|---|---|
-| Validar y publicar la imagen | `pqr-service` | GitHub Actions |
-| Definir qué versión corre en cada ambiente | `pqr-service-gitops` | Commits (CI para dev, aprobación manual para prod) |
-| Desplegar en Kubernetes | `pqr-service-gitops` | Argo CD + Helm |
+| Fase | Repositorio | Responsable | Estado |
+|---|---|---|---|
+| Validar y publicar la imagen | `pqr-service` | GitHub Actions | ✅ |
+| Actualizar el tag de dev | `pqr-service` → `pqr-service-gitops` | CI con deploy key | ✅ |
+| Desplegar en Kubernetes | `pqr-service-gitops` | Argo CD + Helm | ✅ |
+| Promover a prod | `pqr-service-gitops` | Workflow con aprobación manual | ⏳ |
 
 Ver [diagrama de arquitectura](arquitectura/arquitectura-bloques.png).
 
