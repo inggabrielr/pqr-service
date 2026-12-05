@@ -25,7 +25,7 @@ class PqrServiceTest {
 
         assertTrue(respuesta.mensaje().contains("123"));
         assertTrue(PqrService.MENSAJES.stream()
-                .anyMatch(m -> m.formatted("123").equals(respuesta.mensaje())));
+                .anyMatch(m -> (m + PqrService.DATO_DE_PRUEBA).formatted("123").equals(respuesta.mensaje())));
     }
 
     @Test

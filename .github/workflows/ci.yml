@@ -247,6 +247,55 @@ jobs:
           echo "### Imagen publicada" >> "$GITHUB_STEP_SUMMARY"
           echo "\`$DESTINO\`" >> "$GITHUB_STEP_SUMMARY"
 
+      # Actualizar image.tag de dev en el repositorio GitOps (solo en main, después de publicar).
+      # Argo CD vigila Git, no el registro de imágenes: este commit es el aviso de que hay una versión nueva.
+      # Credencial: deploy key con escritura solo en pqr-service-gitops (secreto GITOPS_DEPLOY_KEY).
+      - name: Actualizar image.tag de dev en pqr-service-gitops
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GITOPS_DEPLOY_KEY: ${{ secrets.GITOPS_DEPLOY_KEY }}
+          NUEVO_TAG: ${{ github.sha }}
+          ORIGEN: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          # Llave privada en un archivo temporal del runner, legible solo por el proceso; se borra al terminar.
+          LLAVE="$RUNNER_TEMP/gitops_key"
+          install -m 600 /dev/null "$LLAVE"
+          printf '%s\n' "$GITOPS_DEPLOY_KEY" > "$LLAVE"
+          trap 'rm -f "$LLAVE"' EXIT
+
+          # Llaves públicas oficiales de GitHub (obtenidas por HTTPS) para verificar que el servidor SSH es GitHub.
+          mkdir -p ~/.ssh
+          curl -fsS --proto '=https' --tlsv1.2 https://api.github.com/meta \
+            | jq -r '.ssh_keys[] | "github.com " + .' > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i $LLAVE -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+
+          # Clonar solo el último commit del repositorio GitOps.
+          git clone --depth 1 git@github.com:inggabrielr/pqr-service-gitops.git "$RUNNER_TEMP/gitops"
+          cd "$RUNNER_TEMP/gitops"
+
+          # Cambiar únicamente image.tag de dev (yq edita YAML respetando su estructura).
+          yq -i '.image.tag = strenv(NUEVO_TAG)' environments/dev/values.yaml
+          if git diff --quiet; then
+            echo "dev ya tiene la versión ${NUEVO_TAG}; no hay cambios."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Desplegar pqr-service ${NUEVO_TAG:0:12} en dev" -m "Origen: ${ORIGEN}"
+
+          # Si otro merge escribió antes en el repositorio GitOps, traer su cambio y reintentar (máximo 3 veces).
+          for intento in 1 2 3; do
+            git push origin HEAD:main && break
+            echo "Push rechazado; reintento ${intento}."
+            git pull --rebase origin main
+          done
+
+          echo "### Despliegue solicitado en dev" >> "$GITHUB_STEP_SUMMARY"
+          echo "\`environments/dev/values.yaml\` → \`image.tag: ${NUEVO_TAG}\`" >> "$GITHUB_STEP_SUMMARY"
+
       # Detiene y elimina el contenedor de prueba, pase lo que pase.
       - name: Detener el contenedor de prueba
         if: always()
