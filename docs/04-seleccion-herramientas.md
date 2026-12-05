@@ -50,6 +50,8 @@ con la alternativa considerada y la contrapartida asumida.
 | **Acciones de terceros fijadas por SHA** | Evita ataques a la cadena de suministro por etiquetas movidas |
 | **Permisos mínimos por workflow** (`contents: read`, `id-token: write`; CodeQL aparte) | Cada pipeline tiene solo lo que necesita |
 | **Excepciones con vencimiento** (`.trivyignore` con `exp:`) | El riesgo aceptado se documenta y se revisa obligatoriamente |
+| **Deploy key como única credencial guardada** (`GITOPS_DEPLOY_KEY`) | El CI debe escribir el `image.tag` de dev en `pqr-service-gitops`, y el `GITHUB_TOKEN` solo puede escribir en su propio repositorio. La deploy key está limitada a un único repositorio (si se filtra, no da acceso a la cuenta), es independiente de usuarios personales y se revoca desde *Settings → Deploy keys*. Excepción documentada a la regla de "solo credenciales temporales" |
+| **Commit en GitOps en lugar de Argo CD Image Updater** | Flujo explícito dentro del pipeline, sin instalar componentes extra en cada clúster (incluido el del equipo) |
 
 ## Costo
 
