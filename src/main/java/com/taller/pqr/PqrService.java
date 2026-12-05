@@ -13,6 +13,9 @@ import java.util.random.RandomGenerator;
 @ApplicationScoped
 public class PqrService {
 
+    //El fin de este dato es hacer un cambio y probar que CI/CD completo, ver el cambio en la respuesta del servicio
+    public static final String DATO_DE_PRUEBA = " | DATO-PRUEBA-1";
+
     /** Catálogo de respuestas. %s se reemplaza por el id de la PQR. */
     static final List<String> MENSAJES = List.of(
             "Su PQR %s fue radicada exitosamente y se encuentra en revisión.",
@@ -40,6 +43,7 @@ public class PqrService {
 
     public PqrResponse consultar(String id) {
         String plantilla = MENSAJES.get(random.nextInt(MENSAJES.size()));
+        plantilla += DATO_DE_PRUEBA;
         return new PqrResponse(id, plantilla.formatted(id));
     }
 }
