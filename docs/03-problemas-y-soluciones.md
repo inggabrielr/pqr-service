@@ -54,6 +54,11 @@ En los pasos sin inconvenientes se deja un tip.
 - **Causa:** `-R` recibió `github/codeql-action/init`; solo acepta `dueño/repositorio`.
 - **Solución:** `gh release list -R github/codeql-action --limit 5`
 
+### E8. `zsh` interpreta los comentarios como argumentos
+- **Síntoma:** `tail: #: No such file or directory` al pegar un comando con `# comentario`.
+- **Causa:** zsh no acepta comentarios en comandos interactivos por defecto.
+- **Solución:** `echo 'setopt interactivecomments' >> ~/.zshrc && source ~/.zshrc`, o pegar comandos sin comentarios.
+
 ---
 
 ## Paso 0. Base del pipeline
@@ -203,6 +208,30 @@ En los pasos sin inconvenientes se deja un tip.
 
 - **Tip:** las etiquetas con marca de tiempo (`1.24-3.<n>`) no son necesariamente las más recientes; comparar escaneando.
 
+### 8.2 Vulnerabilidades nuevas sin cambiar la imagen base
+- **Síntoma:** el CI falló con 4 HIGH en una imagen base que antes pasaba (`json-glib`, `sqlite-libs`).
+- **Causa:** la base de datos de Trivy se actualiza a diario; se publicaron CVE nuevas para paquetes de la imagen.
+- **Análisis** (escaneo sin `.trivyignore`, con `--ignorefile /dev/null`):
+
+  | Imagen base | CVE antiguas (curl, expat) | CVE nuevas (json-glib, sqlite) |
+    |---|---|---|
+  | `1.24-5` | Presentes | Presentes |
+  | `1.24-5.1795165358` (reconstrucción) | Corregidas | Presentes (corrección de RHEL aún no incluida) |
+
+- **Solución:**
+  1. Actualizar a la reconstrucción `1.24-5.1795165358` y quitar del `.trivyignore` las 5 CVE ya corregidas.
+  2. Excepción temporal, justificada y con vencimiento, para las 4 nuevas:
+     ```
+     CVE-2026-120194 exp:2026-12-31
+     CVE-2026-119373 exp:2026-12-31
+     CVE-2026-119379 exp:2026-12-31
+     CVE-2026-119586 exp:2026-12-31
+     ```
+     Riesgo bajo: librerías de `rpm`/`microdnf`, no usadas por la aplicación ni ejecutadas en tiempo de ejecución.
+- **Tip:** `Status: fixed` en Trivy significa que **existe** corrección, no que la imagen ya la tenga.
+  Trivy aplica `.trivyignore` del directorio actual: para comparar imágenes, usar `--ignorefile /dev/null`.
+- **Valor:** el CI detectó un riesgo nuevo **antes** de publicar la imagen.
+
 ## Paso 9. Rendimiento con k6
 
 ### 9.1 Versión de ejemplo
@@ -237,3 +266,9 @@ En los pasos sin inconvenientes se deja un tip.
 
 ### 10.4 Probar el bloqueo sin dejar código roto
 - **Solución:** interruptor `taller.demo.fallo-ci` (ver [02 – Paso 10](02-pipeline-ci.md#paso-10-protección-de-la-rama-main)).
+
+## Paso 11. Publicación de la imagen
+
+### 11.1 La imagen no aparece con el CI del PR en verde
+- **Causa:** los pasos de publicación tienen la condición `github.event_name == 'push' && github.ref == 'refs/heads/main'`.
+- **Solución:** no es un error; la imagen se publica en la ejecución del CI que dispara el merge a `main`.
