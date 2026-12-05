@@ -38,4 +38,18 @@ class PqrResourceTest {
                 .then()
                 .statusCode(200);
     }
+
+    @Test
+    void publicaMetricasDeLatenciaParaPrometheus() {
+        // Genera al menos una petición para que exista la métrica HTTP.
+        given().when().get("/pqr/PQR-1").then().statusCode(200);
+
+        // /q/metrics debe publicar el histograma (buckets) con la ruta como plantilla, no con cada id.
+        given()
+                .when().get("/q/metrics")
+                .then()
+                .statusCode(200)
+                .body(containsString("http_server_requests_seconds_bucket"))
+                .body(containsString("uri=\"/pqr/{id}\""));
+    }
 }
