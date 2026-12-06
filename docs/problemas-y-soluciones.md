@@ -1,7 +1,7 @@
-# 03 – Problemas y soluciones
+# Problemas y soluciones
 
 Inconvenientes encontrados al construir el pipeline, organizados por paso
-(misma numeración de [02-pipeline-ci.md](02-pipeline-ci.md)).
+(misma numeración de las [etapas](../README.md#etapas-del-pipeline-activar-solo-lo-que-se-necesita)).
 Formato: **síntoma** (mensaje real) → **causa** → **solución**.
 En los pasos sin inconvenientes se deja un tip.
 
@@ -12,7 +12,7 @@ En los pasos sin inconvenientes se deja un tip.
 ### E1. `mvn` no encontrado
 - **Síntoma:** `zsh: command not found: mvn`
 - **Causa:** Maven no estaba instalado.
-- **Solución:** instalarlo con SDKMAN (ver [01-entorno-local.md](01-entorno-local.md)).
+- **Solución:** instalarlo con SDKMAN (ver [entorno local](entorno-local.md)).
 
 ### E2. Java existente no reconocido por macOS
 - **Síntoma:** `sdk install java 24-local $(/usr/libexec/java_home -v 24)` → `Unable to locate a Java Runtime`.
@@ -214,7 +214,7 @@ En los pasos sin inconvenientes se deja un tip.
 - **Análisis** (escaneo sin `.trivyignore`, con `--ignorefile /dev/null`):
 
   | Imagen base | CVE antiguas (curl, expat) | CVE nuevas (json-glib, sqlite) |
-    |---|---|---|
+  |---|---|---|
   | `1.24-5` | Presentes | Presentes |
   | `1.24-5.1795165358` (reconstrucción) | Corregidas | Presentes (corrección de RHEL aún no incluida) |
 
@@ -265,10 +265,30 @@ En los pasos sin inconvenientes se deja un tip.
 - **Solución:** `gh pr close test/proteccion-rama --delete-branch`
 
 ### 10.4 Probar el bloqueo sin dejar código roto
-- **Solución:** interruptor `taller.demo.fallo-ci` (ver [02 – Paso 10](02-pipeline-ci.md#paso-10-protección-de-la-rama-main)).
+- **Solución:** interruptor `taller.demo.fallo-ci` (ver [etapa 10](etapas/10-proteccion-de-main.md)).
 
 ## Paso 11. Publicación de la imagen
 
 ### 11.1 La imagen no aparece con el CI del PR en verde
 - **Causa:** los pasos de publicación tienen la condición `github.event_name == 'push' && github.ref == 'refs/heads/main'`.
 - **Solución:** no es un error; la imagen se publica en la ejecución del CI que dispara el merge a `main`.
+
+### 11.2 `docker pull` pide autenticación
+- **Causa:** el paquete de GHCR se crea privado aunque el repositorio sea público.
+- **Solución:** paquete → **Package settings → Change visibility → Public** (ver [etapa 11](etapas/11-publicacion-ghcr.md#pasos-manuales)).
+
+## Paso 12. Registro del tag en GitOps
+
+### 12.1 Cada merge genera un despliegue en dev, aunque solo cambie documentación
+- **Causa:** todo push a `main` publica una imagen y registra su tag.
+- **Decisión:** se mantiene. Excluir rutas con `paths-ignore` haría que los PR de solo documentación queden
+  bloqueados esperando el check obligatorio `Compilar, probar y analizar`, que nunca se ejecutaría.
+
+### 12.2 `Permission denied (publickey)` en el paso del CI
+- **Causa:** la llave privada del secreto `GITOPS_DEPLOY_KEY` no corresponde a la deploy key registrada, o esta no tiene escritura.
+- **Solución:** generar un par nuevo y repetir los pasos manuales de la [etapa 12](etapas/12-entrega-a-gitops.md#pasos-manuales).
+
+### 12.3 Push rechazado al editar a mano pqr-service-gitops
+- **Causa:** el CI hizo un commit en `main` de ese repositorio.
+- **Solución:** `git pull --rebase && git push`; ejecutar `git pull` antes de editarlo.
+

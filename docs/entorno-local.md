@@ -1,6 +1,7 @@
-# 01 – Entorno local
+# Entorno local
 
-Herramientas necesarias para desarrollar, probar y reproducir localmente lo que hace el pipeline.
+Herramientas para desarrollar, probar y reproducir localmente lo que hace el pipeline.
+Solo se necesitan las de las [etapas](../README.md#etapas-del-pipeline-activar-solo-lo-que-se-necesita) que se usen.
 Entorno de referencia: macOS con Homebrew.
 
 ## Herramientas
@@ -110,7 +111,7 @@ BASE_URL=http://localhost:9090 k6 run k6/smoke.js                               
 
 | Archivo | Perfil | Contenido |
 |---|---|---|
-| `application.properties` | Todos | Nombre de la app, imagen (Jib) e imagen base |
+| `application.properties` | Todos | Nombre de la app, imagen (Jib), imagen base y etiqueta OCI del repositorio |
 | `application-dev.properties` | `dev` (`quarkus:dev`) | Puerto 9090 |
 | `application-test.properties` | `test` (pruebas) | Configuración de JaCoCo e interruptor de demostración |
 

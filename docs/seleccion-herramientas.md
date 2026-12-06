@@ -1,4 +1,4 @@
-# 04 – Selección de herramientas
+# Selección de herramientas
 
 Justificación de cada herramienta del pipeline de CI **según el contexto del proyecto**,
 con la alternativa considerada y la contrapartida asumida.
@@ -8,9 +8,9 @@ con la alternativa considerada y la contrapartida asumida.
 | Factor | Situación | Implicación |
 |---|---|---|
 | Repositorio | GitHub (público) | Priorizar integración nativa con pull requests; capas gratuitas disponibles |
-| Destino | Google Cloud (Artifact Registry, Cloud Run / GKE) | Imágenes OCI estándar; autenticación con Workload Identity Federation |
+| Destino | Kubernetes en cualquier nube (local, DigitalOcean, GCP), desplegado con GitOps | Imágenes OCI estándar publicadas en un registro accesible desde cualquier clúster (GHCR) |
 | Stack | Java 25, Quarkus, Maven | Herramientas del ecosistema Java; sin agregar lenguajes ni build tools nuevos |
-| Sector de referencia | Financiero (regulado) | Seguridad en cada etapa, trazabilidad, mínimo privilegio, cero credenciales de larga duración |
+| Sector de referencia | Financiero (regulado) | Seguridad en cada etapa, trazabilidad, mínimo privilegio; credenciales temporales salvo una excepción documentada (deploy key) |
 | Equipo | Pequeño, sin equipo de plataforma | Preferir servicios administrados frente a infraestructura propia |
 
 ## Criterios aplicados
@@ -45,7 +45,7 @@ con la alternativa considerada y la contrapartida asumida.
 
 | Decisión | Justificación |
 |---|---|
-| **OIDC en lugar de tokens guardados** (SonarQube Cloud; GCP con Workload Identity Federation) | Credenciales temporales; nada que robar ni rotar |
+| **OIDC en lugar de tokens guardados** (SonarQube Cloud) | Credenciales temporales; nada que robar ni rotar |
 | **Binarios oficiales verificados** (Gitleaks, Trivy, k6) en lugar de acciones de terceros | Menos dependencias de terceros; descarga solo HTTPS y validada con *checksum*. Contrapartida: versiones actualizadas manualmente |
 | **Acciones de terceros fijadas por SHA** | Evita ataques a la cadena de suministro por etiquetas movidas |
 | **Permisos mínimos por workflow** (`contents: read`, `id-token: write`; CodeQL aparte) | Cada pipeline tiene solo lo que necesita |
