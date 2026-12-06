@@ -3,7 +3,7 @@
 **Estado:** Aceptada · **Fecha:** 2026-11-29
 
 ## Contexto
-El repositorio vive en GitHub, el destino es Google Cloud y no hay un equipo de plataforma
+El repositorio vive en GitHub, el destino es Kubernetes (GitOps con Argo CD) y no hay un equipo de plataforma
 que opere servidores de CI. La rúbrica del taller exige entregar un Jenkinsfile.
 
 ## Decisión
@@ -16,7 +16,7 @@ que opere servidores de CI. La rúbrica del taller exige entregar un Jenkinsfile
 - `ci.yml` ya cumple la función de un Jenkinsfile: pipeline como código, versionado y automático.
 - Sin servidor que instalar, actualizar, escalar ni asegurar (plugins).
 - Integración nativa con el pull request y la protección de rama.
-- Autenticación sin secretos (OIDC) con SonarQube Cloud y GCP; en Jenkins se requieren credenciales guardadas.
+- Autenticación sin secretos (OIDC) con SonarQube Cloud y `GITHUB_TOKEN` temporal para publicar la imagen; en Jenkins se requieren credenciales guardadas.
 
 ## Consecuencias
 - **Riesgo:** dos definiciones pueden desalinearse. **Mitigación:** mismos stages, orden y
@@ -38,3 +38,4 @@ que opere servidores de CI. La rúbrica del taller exige entregar un Jenkinsfile
 | Siempre al final | `if: always()` | `post { always { ... } }` |
 | Credencial de SonarQube | OIDC (sin secretos) | Jenkins Credentials (`sonarcloud-token`) |
 | SAST | CodeQL (`codeql.yml`) | No incluido (integrado con GitHub) |
+| Publicación de la imagen y registro del tag en GitOps | Etapas 11 y 12 (solo `main`) | No incluido (fuera del alcance de la referencia) |
