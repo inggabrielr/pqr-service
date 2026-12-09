@@ -35,6 +35,6 @@ class PqrServiceTest {
             distintos.add(service.consultar("1").mensaje());
         }
         assertEquals(PqrService.MENSAJES.size(), distintos.size(),
-                "En 200 consultas deberían aparecer los 10 mensajes");
+                "En 200 consultas deberían aparecer todos los mensajes");
     }
 }
