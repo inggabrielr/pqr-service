@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.random.RandomGenerator;
 
 /**
- * Lógica de negocio: devuelve uno de 10 mensajes posibles, elegido al azar,
+ * Lógica de negocio: devuelve un mensaje elegido al azar del catálogo
  * para la PQR consultada.
  */
 @ApplicationScoped
@@ -27,7 +27,8 @@ public class PqrService {
             "Su PQR %s se encuentra en validación de documentos.",
             "La PQR %s fue cerrada. Gracias por ayudarnos a mejorar.",
             "Su PQR %s fue trasladada al área competente para su gestión.",
-            "La PQR %s tiene una respuesta disponible en el portal de clientes."
+            "La PQR %s tiene una respuesta disponible en el portal de clientes.",
+            "Su PQR %s está en revisión final. Le avisaremos cuando la respuesta esté disponible."
     );
 
     private final RandomGenerator random;
